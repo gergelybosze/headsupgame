@@ -83,7 +83,7 @@ input, select, textarea { background: #fff; color: #111; width: 100%; max-width:
 #layerOk { right: 0; background: rgba(34, 197, 94, .35); }
 #layerPass { left: 0; background: rgba(239, 68, 68, .35); }
 #hud { display: flex; justify-content: space-between; font-size: 1.6rem; font-weight: 700; }
-#word { font-size: clamp(2rem, 10vw, 5rem); font-weight: 800; flex: 1; display: flex; align-items: center; justify-content: center; word-break: break-word; line-height: 1.1; }
+#word { font-size: clamp(2rem, 10vw, 5rem); font-weight: 800; flex: 1; display: flex; align-items: center; justify-content: center; word-break: normal; overflow-wrap: normal; hyphens: none; line-height: 1.1; }
 .gamebtns button { flex: 1; }
 #overlay { display: none; position: fixed; inset: 0; background: var(--overlay); align-items: center; justify-content: center; z-index: 10; text-align: center; padding: 20px; }
 #overlay.show { display: flex; }
@@ -98,7 +98,9 @@ input, select, textarea { background: #fff; color: #111; width: 100%; max-width:
   #game button.big { padding: 6px 18px; font-size: 1rem; }
   #game .hint { font-size: .75rem; }
 }
-#fsBtn { position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 20; padding: 2px 12px; font-size: 1.1rem; line-height: 1.4; background: rgba(0, 0, 0, .35); border-radius: 10px; }
+hr.sep { grid-column: 1 / -1; width: 100%; border: 0; border-top: 1px solid rgba(255, 255, 255, .18); margin: 4px 0; }
+#word { white-space: pre-wrap; }
+#fsBtn { position: fixed; bottom: calc(6px + env(safe-area-inset-bottom)); right: 8px; z-index: 20; padding: 2px 12px; font-size: 1.1rem; line-height: 1.4; background: rgba(0, 0, 0, .35); border-radius: 10px; }
 #fsBtn[hidden] { display: none; }
 
 .themes { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }

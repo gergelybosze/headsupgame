@@ -17,17 +17,29 @@
   let tiltOn = saved.tilt === true;
   let vibOn = saved.vibration === true;
   let soundOn = saved.sound !== false;
+  let gameMode = saved.mode === "hangman" ? "hangman" : "headsup";
   let tiltGranted = false;
   function saveSettings() {
     const c = categories[selectedCat];
     try {
       localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-        category: c ? c.name : null, time: selectedTime, tilt: tiltOn, vibration: vibOn, sound: soundOn
+        category: c ? c.name : null, time: selectedTime, tilt: tiltOn, vibration: vibOn, sound: soundOn, mode: gameMode
       }));
     } catch (e) {}
   }
 
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
+  // ABC sorrend (az emojik nélkül)
+  function catKey(c) { return c.name.replace(/^[^\p{L}\p{N}]+/u, ""); }
+  function sortCats(list) {
+    list.sort((a, b) => catKey(a).localeCompare(catKey(b), "hu"));
+  }
+  function resort() {
+    const sel = categories[selectedCat], ed = categories[editIdx];
+    sortCats(categories);
+    selectedCat = Math.max(0, categories.indexOf(sel));
+    editIdx = Math.max(0, categories.indexOf(ed));
+  }
   function load() {
     let cats = null;
     try {
@@ -42,6 +54,10 @@
       cats = clone(defaults);
       seen = defaults.map((c) => c.name);
     } else {
+      // Átnevezett/lecserélt régi alapkategóriák eltávolítása
+      const OBSOLETE = ["🏴 Premier League csapatok", "🏴 Premier League csapatok (Akasztófa)", "🦁 Premier League csapatok (Akasztófa)", "🏈 NFL csapatok (Akasztófa)", "📚 Könyvcímek (Akasztófa)"];
+      cats = cats.filter((x) => !OBSOLETE.includes(x.name));
+      seen = seen.filter((n) => !OBSOLETE.includes(n));
       // Az újonnan felvett alapkategóriák bekerülnek a mentett listába (a töröltek nem térnek vissza)
       defaults.forEach((c) => {
         if (!seen.includes(c.name)) {
@@ -50,6 +66,7 @@
         }
       });
     }
+    sortCats(cats);
     try {
       localStorage.setItem(SEEN_KEY, JSON.stringify(seen));
       localStorage.setItem(KEY, JSON.stringify(cats));
@@ -76,13 +93,24 @@
     categories.forEach((cat, i) => {
       const b = document.createElement("button");
       b.className = "tile" + (i === selectedCat ? " sel" : "");
-      b.innerHTML = "";
       b.textContent = cat.name;
       const s = document.createElement("small");
       s.textContent = cat.words.length + " szó";
       b.appendChild(s);
       b.onclick = () => { selectedCat = i; renderHome(); };
       c.appendChild(b);
+    });
+    const md = $("modes");
+    md.innerHTML = "";
+    [["headsup", "🤳 Heads up", "A teljes szó látszik"], ["hangman", "🔤 Akasztófa", "Egyes betűk hiányoznak"]].forEach(([id, label, desc]) => {
+      const b = document.createElement("button");
+      b.className = "tile" + (id === gameMode ? " sel" : "");
+      b.textContent = label;
+      const s = document.createElement("small");
+      s.textContent = desc;
+      b.appendChild(s);
+      b.onclick = () => { gameMode = id; renderHome(); };
+      md.appendChild(b);
     });
     const t = $("times");
     t.innerHTML = "";
@@ -197,7 +225,7 @@
       window.addEventListener("devicemotion", onMotion);
     }
     try { if (isMobile && screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch (e) {}
-    game = { cat, deck: buildDeck(cat), correct: [], passed: [], left: selectedTime, phase: "countdown", word: "", timer: null };
+    game = { cat, deck: buildDeck(cat), correct: [], passed: [], left: selectedTime, mode: gameMode, phase: "countdown", word: "", timer: null };
     $("game").classList.toggle("tilt", tiltActive);
     $("hint").textContent = tiltActive ? "Előre = helyes · Hátra = passz" : "Nyilak: → helyes, ← passz";
     show("game");
@@ -215,6 +243,7 @@
       if (n === 0) {
         ov.classList.remove("show");
         g.phase = "play";
+        playSound("go");
         armed = false; lastAction = Date.now();
         nextWord();
         g.timer = setInterval(() => {
@@ -224,6 +253,7 @@
         }, 1000);
         return;
       }
+      playSound("light");
       $("overlayText").textContent = n--;
       setTimeout(tick, 1000);
     }, 1500);
@@ -234,11 +264,27 @@
     $("score").textContent = "✔ " + used + "/" + game.correct.length;
   }
 
+  // Akasztófa: minden szó első betűje látszik, a többi betű kb. fele alulvonás
+  function maskWord(w) {
+    const chars = [...w];
+    const idx = [];
+    chars.forEach((ch, i) => {
+      if (/\p{L}/u.test(ch) && (i === 0 || chars[i - 1] === " " || chars[i - 1] === "-" || chars[i - 1] === ".")) return;
+      if (/\p{L}/u.test(ch)) idx.push(i);
+    });
+    for (let i = idx.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [idx[i], idx[j]] = [idx[j], idx[i]];
+    }
+    const hide = new Set(idx.slice(0, Math.max(1, Math.round(idx.length * 0.5))));
+    return chars.map((ch, i) => (hide.has(i) ? "_" : ch)).join("\u00A0").split("\u00A0 \u00A0").join("  ");
+  }
+
   function nextWord() {
     if (!game.deck.length) { finish(true); return; }
     game.word = game.deck.pop();
     markUsed(game.cat, game.word);
-    $("word").textContent = game.word;
+    $("word").textContent = game.mode === "hangman" ? maskWord(game.word) : game.word;
     updateScore();
   }
 
@@ -308,7 +354,13 @@
     initAudio();
     if (!audioCtx) return;
     const t = audioCtx.currentTime + 0.01;
-    if (kind === "ok") {
+    if (kind === "light") {
+      // rajtlámpa: rövid pittyenés
+      tone(660, t, 0.25, "square", 0.12);
+    } else if (kind === "go") {
+      // lámpák kialszanak: hosszabb, magasabb pittyenés
+      tone(1320, t, 0.8, "square", 0.14);
+    } else if (kind === "ok") {
       yes();
     } else if (kind === "pass") {
       fart(t);
@@ -486,7 +538,7 @@
   $("catSelect").onchange = (e) => { editIdx = +e.target.value; $("filter").value = ""; renderEditor(); };
   $("catName").onchange = (e) => {
     const v = e.target.value.trim();
-    if (v) { categories[editIdx].name = v; save(); }
+    if (v) { categories[editIdx].name = v; resort(); save(); }
     renderEditor();
   };
   $("newCatBtn").onclick = () => {
@@ -494,6 +546,8 @@
     if (!name || !name.trim()) return;
     categories.push({ name: name.trim(), words: [] });
     editIdx = categories.length - 1;
+    resort();
+    editIdx = categories.findIndex((c) => c.name === name.trim());
     save(); renderEditor();
   };
   $("delCatBtn").onclick = () => {
@@ -508,6 +562,7 @@
   $("resetBtn").onclick = () => {
     if (!confirm("Minden módosítás elvész, visszaáll az alap kategóriákra. Biztos?")) return;
     categories = clone(window.DEFAULT_CATEGORIES);
+    sortCats(categories);
     editIdx = 0; selectedCat = 0;
     save(); renderEditor();
   };
