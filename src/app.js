@@ -1,0 +1,484 @@
+(function () {
+  const KEY = "headsup.categories.v1";
+  const SEEN_KEY = "headsup.seenDefaults.v1";
+  const $ = (id) => document.getElementById(id);
+  const TIMES = [30, 60, 90, 120];
+  const fmtTime = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  const timeLabel = (s) => (s / 60).toString().replace(".", ",") + " p";
+
+  let categories = load();
+  const SETTINGS_KEY = "headsup.settings.v1";
+  const saved = (() => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch (e) { return {}; } })();
+  let selectedCat = Math.max(0, categories.findIndex((c) => c.name === saved.category));
+  let selectedTime = TIMES.includes(saved.time) ? saved.time : 90;
+  let editIdx = 0;
+  let game = null;
+  let tiltActive = false;
+  let tiltOn = saved.tilt === true;
+  let vibOn = saved.vibration === true;
+  let soundOn = saved.sound !== false;
+  let tiltGranted = false;
+  function saveSettings() {
+    const c = categories[selectedCat];
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+        category: c ? c.name : null, time: selectedTime, tilt: tiltOn, vibration: vibOn, sound: soundOn
+      }));
+    } catch (e) {}
+  }
+
+  function clone(x) { return JSON.parse(JSON.stringify(x)); }
+  function load() {
+    let cats = null;
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY));
+      if (Array.isArray(d) && d.length) cats = d;
+    } catch (e) {}
+    const defaults = window.DEFAULT_CATEGORIES;
+    let seen = null;
+    try { seen = JSON.parse(localStorage.getItem(SEEN_KEY)); } catch (e) {}
+    if (!Array.isArray(seen)) seen = [];
+    if (!cats) {
+      cats = clone(defaults);
+      seen = defaults.map((c) => c.name);
+    } else {
+      // Az újonnan felvett alapkategóriák bekerülnek a mentett listába (a töröltek nem térnek vissza)
+      defaults.forEach((c) => {
+        if (!seen.includes(c.name)) {
+          seen.push(c.name);
+          if (!cats.some((x) => x.name === c.name)) cats.push(clone(c));
+        }
+      });
+    }
+    try {
+      localStorage.setItem(SEEN_KEY, JSON.stringify(seen));
+      localStorage.setItem(KEY, JSON.stringify(cats));
+    } catch (e) {}
+    return cats;
+  }
+  function save() { localStorage.setItem(KEY, JSON.stringify(categories)); }
+  function show(id) {
+    document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === id));
+    window.scrollTo(0, 0);
+  }
+
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const hasMotion = "DeviceMotionEvent" in window;
+
+  // ---------- Home ----------
+  function renderHome() {
+    if (selectedCat >= categories.length) selectedCat = 0;
+    const c = $("categories");
+    c.innerHTML = "";
+    categories.forEach((cat, i) => {
+      const b = document.createElement("button");
+      b.className = "tile" + (i === selectedCat ? " sel" : "");
+      b.innerHTML = "";
+      b.textContent = cat.name;
+      const s = document.createElement("small");
+      s.textContent = cat.words.length + " szó";
+      b.appendChild(s);
+      b.onclick = () => { selectedCat = i; renderHome(); };
+      c.appendChild(b);
+    });
+    const t = $("times");
+    t.innerHTML = "";
+    TIMES.forEach((s) => {
+      const b = document.createElement("button");
+      b.className = "time" + (s === selectedTime ? " sel" : "");
+      b.textContent = timeLabel(s);
+      b.onclick = () => { selectedTime = s; renderHome(); };
+      t.appendChild(b);
+    });
+    const tb = $("tiltBtn");
+    tb.className = "time" + (tiltOn ? " sel" : "");
+    tb.disabled = !isMobile;
+    tb.textContent = "Döntéses vezérlés " + (tiltOn ? "✅" : "❌");
+    const vb = $("vibBtn");
+    vb.className = "time" + (vibOn ? " sel" : "");
+    vb.disabled = !isMobile;
+    vb.textContent = "Rezgés " + (vibOn ? "✅" : "❌");
+    const sb = $("soundBtn");
+    sb.className = "time" + (soundOn ? " sel" : "");
+    sb.textContent = "Hang " + (soundOn ? "✅" : "❌");
+    saveSettings();
+    $("tiltInfo").textContent = !isMobile
+      ? "A döntéses vezérlés és a rezgés csak mobilkészüléken érhető el."
+      : !window.isSecureContext
+        ? "Figyelem: a giroszkóphoz HTTPS kapcsolat kell, HTTP-n a böngésző letiltja."
+        : "Előre döntés (kijelző lefelé) = helyes, hátra döntés (kijelző felfelé) = passz.";
+  }
+
+  // ---------- Motion ----------
+  async function requestMotionPermission() {
+    if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+      try { return (await DeviceMotionEvent.requestPermission()) === "granted"; } catch (e) { return false; }
+    }
+    return true;
+  }
+
+  let armed = true, lastAction = 0, gotMotion = false;
+  function onMotion(e) {
+    const g = e.accelerationIncludingGravity;
+    if (!g || g.z == null) return;
+    gotMotion = true;
+    if (!game || game.phase !== "play") return;
+    // z > 0: kijelző felfelé (Androidon); iOS-en fordított az előjel
+    let z = (isIOS ? -g.z : g.z) / 9.81;
+    const now = Date.now();
+    if (Math.abs(z) < 0.45) { armed = true; return; }
+    if (!armed || now - lastAction < 600) return;
+    if (z < -0.75) { armed = false; answer(true); }
+    else if (z > 0.75) { armed = false; answer(false); }
+  }
+
+  // ---------- Game ----------
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // A korábban használt szavak kategóriánként megmaradnak; a még nem látottak jönnek először
+  const USED_KEY = "headsup.used.v1";
+  function loadUsed() {
+    try { return JSON.parse(localStorage.getItem(USED_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function markUsed(cat, word) {
+    const all = loadUsed();
+    const list = all[cat.name] || (all[cat.name] = []);
+    if (!list.includes(word)) list.push(word);
+    try { localStorage.setItem(USED_KEY, JSON.stringify(all)); } catch (e) {}
+  }
+  function buildDeck(cat) {
+    const all = loadUsed();
+    let used = new Set(all[cat.name] || []);
+    if (cat.words.every((w) => used.has(w))) {
+      delete all[cat.name];
+      try { localStorage.setItem(USED_KEY, JSON.stringify(all)); } catch (e) {}
+      used = new Set();
+    }
+    const fresh = shuffle(cat.words.filter((w) => !used.has(w)));
+    const old = shuffle(cat.words.filter((w) => used.has(w)));
+    return old.concat(fresh); // a pakli végéről húzunk
+  }
+
+  async function start() {
+    initAudio();
+    const cat = categories[selectedCat];
+    if (!cat || !cat.words.length) { alert("A kategória üres – adj hozzá szavakat!"); return; }
+    tiltActive = tiltOn && hasMotion;
+    if (tiltActive && !tiltGranted) tiltGranted = await requestMotionPermission();
+    if (tiltActive && !tiltGranted) tiltActive = false;
+    if (tiltActive) {
+      window.removeEventListener("devicemotion", onMotion);
+      window.addEventListener("devicemotion", onMotion);
+    }
+    try { if (isMobile && screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch (e) {}
+    game = { cat, deck: buildDeck(cat), correct: [], passed: [], left: selectedTime, phase: "countdown", word: "", timer: null };
+    $("game").classList.toggle("tilt", tiltActive);
+    $("hint").textContent = tiltActive ? "Előre = helyes · Hátra = passz" : "Nyilak: → helyes, ← passz";
+    show("game");
+    $("word").textContent = "";
+    clearMark();
+    $("timer").textContent = fmtTime(game.left);
+    updateScore();
+    let n = 3;
+    const ov = $("overlay");
+    ov.classList.add("show");
+    $("overlayText").textContent = tiltActive ? "Tedd a homlokodra!" : "Készülj!";
+    const g = game;
+    setTimeout(function tick() {
+      if (game !== g || g.phase === "done") return ov.classList.remove("show");
+      if (n === 0) {
+        ov.classList.remove("show");
+        g.phase = "play";
+        armed = false; lastAction = Date.now();
+        nextWord();
+        g.timer = setInterval(() => {
+          g.left--;
+          $("timer").textContent = fmtTime(g.left);
+          if (g.left <= 0) finish(false, true);
+        }, 1000);
+        return;
+      }
+      $("overlayText").textContent = n--;
+      setTimeout(tick, 1000);
+    }, 1500);
+  }
+
+  function updateScore() {
+    const used = game.correct.length + game.passed.length;
+    $("score").textContent = "✔ " + used + "/" + game.correct.length;
+  }
+
+  function nextWord() {
+    if (!game.deck.length) { finish(true); return; }
+    game.word = game.deck.pop();
+    markUsed(game.cat, game.word);
+    $("word").textContent = game.word;
+    updateScore();
+  }
+
+  function clearMark() {
+    $("mark").textContent = "";
+    $("layerOk").classList.remove("show");
+    $("layerPass").classList.remove("show");
+  }
+
+  // ---------- Hangok (Web Audio) ----------
+  let audioCtx = null;
+  function initAudio() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    } catch (e) { audioCtx = null; }
+  }
+  function tone(freq, t0, dur, type, vol, freqEnd, vibrato) {
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t0);
+    if (freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd, t0 + dur);
+    if (vibrato) {
+      const lfo = audioCtx.createOscillator();
+      const lg = audioCtx.createGain();
+      lfo.frequency.value = 9; lg.gain.value = vibrato;
+      lfo.connect(lg); lg.connect(o.frequency);
+      lfo.start(t0); lfo.stop(t0 + dur + 0.05);
+    }
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  function playSound(kind) {
+    if (!soundOn) return;
+    initAudio();
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime + 0.01;
+    if (kind === "ok") {
+      // kellemes, felfelé ívelő pittyenés
+      tone(880, t, 0.14, "sine", 0.25);
+      tone(1319, t + 0.1, 0.28, "sine", 0.25);
+    } else if (kind === "pass") {
+      // vicces "szomorú harsona": lejtő hangok vibrátóval
+      tone(392, t, 0.16, "sawtooth", 0.12);
+      tone(370, t + 0.17, 0.16, "sawtooth", 0.12);
+      tone(349, t + 0.34, 0.16, "sawtooth", 0.12);
+      tone(330, t + 0.51, 0.55, "sawtooth", 0.12, 165, 12);
+    } else if (kind === "end") {
+      // csengettyűszerű emelkedő akkord
+      [784, 988, 1175, 1568].forEach((f, i) => tone(f, t + i * 0.13, 0.7, "triangle", 0.22));
+    }
+  }
+
+  function showMark(ok) {
+    playSound(ok ? "ok" : "pass");
+    const m = $("mark");
+    $(ok ? "layerOk" : "layerPass").classList.add("show");
+    m.textContent = ok ? "✔" : "✖";
+    m.className = ok ? "good" : "bad";
+    if (vibOn && navigator.vibrate) navigator.vibrate(ok ? 80 : [40, 40, 40]);
+  }
+
+  function answer(ok) {
+    if (!game || game.phase !== "play") return;
+    const g = game;
+    lastAction = Date.now();
+    (ok ? g.correct : g.passed).push(g.word);
+    g.phase = "feedback";
+    updateScore();
+    showMark(ok);
+    setTimeout(() => {
+      if (game !== g || g.phase !== "feedback") return;
+      clearMark();
+      g.phase = "play";
+      lastAction = Date.now();
+      nextWord();
+    }, 500);
+  }
+
+  function finish(exhausted, timeUp) {
+    const g = game;
+    if (!g) return;
+    clearInterval(g.timer);
+    const pending = g.phase === "play" && exhausted !== true;
+    if (timeUp) playSound("end");
+    g.phase = "done";
+    clearMark();
+    window.removeEventListener("devicemotion", onMotion);
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
+    const used = g.correct.length + g.passed.length + (pending ? 1 : 0);
+    $("finalScore").textContent = (exhausted === true ? "Elfogytak a szavak, a játék véget ért!" : "Vége!") + " Pontszám: " + g.correct.length;
+    $("stats").textContent = "Kategória: " + g.cat.name + "\nHasznált kártyák: " + used + " · Találat: " + g.correct.length + " · Passz: " + g.passed.length;
+    const fill = (id, arr) => {
+      const ul = $(id); ul.innerHTML = "";
+      arr.forEach((w) => { const li = document.createElement("li"); li.textContent = w; ul.appendChild(li); });
+    };
+    fill("correctList", g.correct);
+    fill("passList", g.passed);
+    show("result");
+  }
+
+  function quit() {
+    if (game) { clearInterval(game.timer); game.phase = "done"; }
+    game = null;
+    clearMark();
+    window.removeEventListener("devicemotion", onMotion);
+    $("overlay").classList.remove("show");
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
+    renderHome();
+    show("home");
+  }
+
+  // ---------- Editor ----------
+  function renderEditor() {
+    if (editIdx >= categories.length) editIdx = categories.length - 1;
+    const sel = $("catSelect");
+    sel.innerHTML = "";
+    categories.forEach((c, i) => {
+      const o = document.createElement("option");
+      o.value = i; o.textContent = c.name;
+      sel.appendChild(o);
+    });
+    const has = editIdx >= 0;
+    $("catEdit").style.display = has ? "" : "none";
+    if (!has) return;
+    sel.value = editIdx;
+    const cat = categories[editIdx];
+    $("catName").value = cat.name;
+    renderWords();
+  }
+
+  function renderWords() {
+    const cat = categories[editIdx];
+    const f = $("filter").value.trim().toLowerCase();
+    $("wordCount").textContent = cat.words.length;
+    const ul = $("wordList");
+    ul.innerHTML = "";
+    cat.words.forEach((w, i) => {
+      if (f && !w.toLowerCase().includes(f)) return;
+      const li = document.createElement("li");
+      const inp = document.createElement("input");
+      inp.type = "text"; inp.value = w;
+      inp.onchange = () => {
+        const v = inp.value.trim();
+        if (v) cat.words[i] = v; else cat.words.splice(i, 1);
+        save(); renderWords();
+      };
+      const del = document.createElement("button");
+      del.textContent = "✖";
+      del.setAttribute("aria-label", "Törlés");
+      del.onclick = () => { cat.words.splice(i, 1); save(); renderWords(); };
+      li.append(inp, del);
+      ul.appendChild(li);
+    });
+  }
+
+  function addWords() {
+    const cat = categories[editIdx];
+    const lines = $("newWords").value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    const existing = new Set(cat.words.map((w) => w.toLowerCase()));
+    lines.forEach((l) => { if (!existing.has(l.toLowerCase())) { cat.words.push(l); existing.add(l.toLowerCase()); } });
+    $("newWords").value = "";
+    save(); renderWords();
+  }
+
+  // ---------- Events ----------
+  $("tiltBtn").onclick = async () => {
+    if (tiltOn) { tiltOn = false; renderHome(); return; }
+    if (!hasMotion) {
+      alert("A böngésző nem engedi a giroszkópot (HTTPS kapcsolat kell), gombokkal játszhatsz.");
+      return;
+    }
+    if (!tiltGranted) tiltGranted = await requestMotionPermission();
+    if (!tiltGranted) { alert("A mozgásérzékelő engedélyezése elutasítva."); return; }
+    tiltOn = true;
+    renderHome();
+  };
+  $("vibBtn").onclick = () => { vibOn = !vibOn; renderHome(); };
+  $("soundBtn").onclick = () => { soundOn = !soundOn; initAudio(); if (soundOn) playSound("ok"); renderHome(); };
+  $("startBtn").onclick = start;
+  $("editBtn").onclick = () => { editIdx = selectedCat; $("filter").value = ""; renderEditor(); show("editor"); };
+  $("okBtn").onclick = () => answer(true);
+  $("passBtn").onclick = () => answer(false);
+  $("quitBtn").onclick = quit;
+  const gameEl = $("game");
+  const clearHover = () => { $("layerOk").classList.remove("hover"); $("layerPass").classList.remove("hover"); };
+  gameEl.addEventListener("pointermove", (e) => {
+    clearHover();
+    if (e.pointerType !== "mouse" || !game || game.phase !== "play" || e.target.closest("button")) { gameEl.style.cursor = ""; return; }
+    gameEl.style.cursor = "pointer";
+    $(e.clientX >= window.innerWidth / 2 ? "layerOk" : "layerPass").classList.add("hover");
+  });
+  gameEl.addEventListener("pointerleave", clearHover);
+  $("game").addEventListener("click", (e) => {
+    if (e.target.closest("button")) return;
+    answer(e.clientX >= window.innerWidth / 2);
+  });
+  $("endBtn").onclick = () => finish();
+  $("againBtn").onclick = start;
+  $("homeBtn").onclick = () => { game = null; renderHome(); show("home"); };
+  $("backBtn").onclick = () => { renderHome(); show("home"); };
+  $("catSelect").onchange = (e) => { editIdx = +e.target.value; $("filter").value = ""; renderEditor(); };
+  $("catName").onchange = (e) => {
+    const v = e.target.value.trim();
+    if (v) { categories[editIdx].name = v; save(); }
+    renderEditor();
+  };
+  $("newCatBtn").onclick = () => {
+    const name = prompt("Az új kategória neve:");
+    if (!name || !name.trim()) return;
+    categories.push({ name: name.trim(), words: [] });
+    editIdx = categories.length - 1;
+    save(); renderEditor();
+  };
+  $("delCatBtn").onclick = () => {
+    if (categories.length <= 1) { alert("Legalább egy kategóriának maradnia kell."); return; }
+    if (!confirm("Biztosan törlöd a(z) \"" + categories[editIdx].name + "\" kategóriát?")) return;
+    categories.splice(editIdx, 1);
+    editIdx = 0; selectedCat = 0;
+    save(); renderEditor();
+  };
+  $("addWordsBtn").onclick = addWords;
+  $("filter").oninput = renderWords;
+  $("resetBtn").onclick = () => {
+    if (!confirm("Minden módosítás elvész, visszaáll az alap kategóriákra. Biztos?")) return;
+    categories = clone(window.DEFAULT_CATEGORIES);
+    editIdx = 0; selectedCat = 0;
+    save(); renderEditor();
+  };
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") answer(true);
+    else if (e.key === "ArrowLeft") answer(false);
+  });
+
+  // ---------- Témák ----------
+  const THEMES = { indigo: ["Indigó", "#4f46e5"], orange: ["Narancs", "#f97316"], green: ["Zöld", "#10b981"], pink: ["Rózsaszín", "#ec4899"], darkblue: ["Sötétkék", "#2563eb"], darkgrey: ["Sötétszürke", "#6b7280"] };
+  function applyTheme(name) {
+    if (!THEMES[name]) name = "darkblue";
+    document.documentElement.dataset.theme = name;
+    document.querySelector('meta[name="theme-color"]').setAttribute("content", THEMES[name][1]);
+    document.querySelectorAll(".swatch").forEach((b) => b.classList.toggle("sel", b.dataset.theme === name));
+    try { localStorage.setItem("headsup.theme", name); } catch (e) {}
+  }
+  Object.keys(THEMES).forEach((k) => {
+    const b = document.createElement("button");
+    b.className = "swatch";
+    b.dataset.theme = k;
+    b.title = THEMES[k][0];
+    b.setAttribute("aria-label", "Színtéma: " + THEMES[k][0]);
+    b.onclick = () => applyTheme(k);
+    $("themes").appendChild(b);
+  });
+  applyTheme(localStorage.getItem("headsup.theme") || "darkblue");
+
+  renderHome();
+})();

@@ -1,0 +1,89 @@
+﻿<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<title>Heads Up – Fejtalálós játék</title>
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<main id="home" class="screen active">
+  <header class="themes" id="themes"></header>
+  <h1>🤳 Heads Up</h1>
+  <p class="sub">Tedd a telefont a homlokodra, a többiek pedig magyarázzák a szót!</p>
+  <h2>1. Válassz kategóriát</h2>
+  <div id="categories" class="grid"></div>
+  <h2>2. Válassz játékidőt</h2>
+  <div id="times" class="row"></div>
+  <h2>3. Beállítások</h2>
+  <div class="row">
+    <button id="tiltBtn" class="time"></button>
+    <button id="vibBtn" class="time"></button>
+    <button id="soundBtn" class="time"></button>
+  </div>
+  <p id="tiltInfo" class="hint"></p>
+  <h2>4. Indulhat?</h2>
+  <div class="row">
+    <button id="startBtn" class="primary big">▶ Indítás</button>
+    <button id="editBtn" class="secondary big">✏️ Szerkesztés</button>
+  </div>
+  <footer class="version">v0.1.0-S-2612191756</footer>
+</main>
+
+<main id="game" class="screen">
+  <div id="layerPass" class="layer"></div>
+  <div id="layerOk" class="layer"></div>
+  <div id="hud"><span id="timer">0:00</span><span id="score">✔ 0</span></div>
+  <div id="word"></div>
+  <div id="mark"></div>
+  <div id="hint" class="hint"></div>
+  <div class="row gamebtns">
+    <button id="passBtn" class="danger big">✖ Passz</button>
+    <button id="okBtn" class="success big">✔ Helyes</button>
+  </div>
+  <div class="row"><button id="endBtn" class="link">Játék befejezése</button><button id="quitBtn" class="link">Játék megszakítása</button></div>
+</main>
+
+<main id="result" class="screen">
+  <h1 id="finalScore"></h1>
+  <p id="stats" class="sub"></p>
+  <div class="cols">
+    <div><h2><span class="ic-ok">✔&#xFE0E;</span> Találatok</h2><ul id="correctList"></ul></div>
+    <div><h2><span class="ic-bad">✖&#xFE0E;</span> Passzok</h2><ul id="passList"></ul></div>
+  </div>
+  <div class="row">
+    <button id="againBtn" class="primary big">🔁 Újra</button>
+    <button id="homeBtn" class="secondary big">🏠 Menü</button>
+  </div>
+</main>
+
+<main id="editor" class="screen">
+  <h1>✏️ Szerkesztés</h1>
+  <div class="row">
+    <select id="catSelect"></select>
+    <button id="newCatBtn" class="secondary">➕ Új kategória</button>
+  </div>
+  <div id="catEdit" class="panel">
+    <div class="row">
+      <input id="catName" type="text" placeholder="Kategória neve">
+      <button id="delCatBtn" class="danger">🗑 Kategória törlése</button>
+    </div>
+    <h2>Szavak (<span id="wordCount">0</span>)</h2>
+    <textarea id="newWords" rows="3" placeholder="Új szavak – soronként egy"></textarea>
+    <button id="addWordsBtn" class="primary">➕ Hozzáadás</button>
+    <input id="filter" type="search" placeholder="Szűrés…">
+    <ul id="wordList" class="words"></ul>
+  </div>
+  <div class="row">
+    <button id="resetBtn" class="secondary">♻️ Alapértelmezések visszaállítása</button>
+    <button id="backBtn" class="primary">⬅ Kész</button>
+  </div>
+</main>
+
+<div id="overlay"><div id="overlayText"></div></div>
+<script src="src/words.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
+
