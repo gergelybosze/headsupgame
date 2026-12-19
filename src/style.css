@@ -89,9 +89,17 @@ input, select, textarea { background: #fff; color: #111; width: 100%; max-width:
 #overlay.show { display: flex; }
 #overlayText { font-size: clamp(2rem, 12vw, 6rem); font-weight: 800; }
 @media (orientation: landscape) and (max-height: 500px) {
+  body:has(#game.active) { overflow: hidden; }
+  #game { height: 100vh; height: 100dvh; min-height: 0; padding: 6px 16px; gap: 4px; overflow: hidden; }
   #game.tilt .gamebtns, #game.tilt #hint { display: none; }
-  #word { font-size: clamp(2rem, 16vh, 5rem); }
+  #hud { font-size: 1.2rem; }
+  #word { font-size: clamp(2rem, 16vh, 5rem); min-height: 0; }
+  #mark { height: 1.1em; font-size: clamp(2rem, 14vh, 4rem); line-height: 1.1; }
+  #game button.big { padding: 6px 18px; font-size: 1rem; }
+  #game .hint { font-size: .75rem; }
 }
+#fsBtn { position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 20; padding: 2px 12px; font-size: 1.1rem; line-height: 1.4; background: rgba(0, 0, 0, .35); border-radius: 10px; }
+#fsBtn[hidden] { display: none; }
 
 .themes { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
 button.swatch { width: 30px; height: 30px; min-width: 0; padding: 0; border-radius: 50%; border: 3px solid transparent; }

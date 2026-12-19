@@ -168,8 +168,25 @@
     return old.concat(fresh); // a pakli végéről húzunk
   }
 
+  function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement; }
+  const fsSupported = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+  function enterFullscreen() {
+    if (!fsSupported || fsElement()) return;
+    const el = document.documentElement;
+    try {
+      const p = (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+  }
+  function toggleFullscreen() {
+    if (fsElement()) {
+      try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {}
+    } else enterFullscreen();
+  }
+
   async function start() {
     initAudio();
+    if (isMobile) enterFullscreen();
     const cat = categories[selectedCat];
     if (!cat || !cat.words.length) { alert("A kategória üres – adj hozzá szavakat!"); return; }
     tiltActive = tiltOn && hasMotion;
@@ -258,21 +275,43 @@
     o.connect(g); g.connect(audioCtx.destination);
     o.start(t0); o.stop(t0 + dur + 0.05);
   }
+  // Rövid, kellemes pittyenés
+  function yes() {
+    const t = audioCtx.currentTime + 0.01;
+    tone(1047, t, 0.1, "sine", 0.25);
+    tone(1568, t + 0.08, 0.16, "sine", 0.22);
+  }
+  // Rövid, "puki" hang: mélyről induló, remegő, lecsúszó fűrészhang
+  function fart(t0) {
+    const dur = 0.22;
+    const o = audioCtx.createOscillator();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(260, t0);
+    o.frequency.exponentialRampToValueAtTime(90, t0 + dur);
+    const lfo = audioCtx.createOscillator();
+    const lg = audioCtx.createGain();
+    lfo.type = "square"; lfo.frequency.value = 70; lg.gain.value = 70;
+    lfo.connect(lg); lg.connect(o.frequency);
+    const lp = audioCtx.createBiquadFilter();
+    lp.type = "lowpass"; lp.frequency.value = 1400; lp.Q.value = 3;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.7, t0 + 0.01);
+    g.gain.setValueAtTime(0.7, t0 + dur * 0.6);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(lp); lp.connect(g); g.connect(audioCtx.destination);
+    o.start(t0); lfo.start(t0);
+    o.stop(t0 + dur + 0.05); lfo.stop(t0 + dur + 0.05);
+  }
   function playSound(kind) {
     if (!soundOn) return;
     initAudio();
     if (!audioCtx) return;
     const t = audioCtx.currentTime + 0.01;
     if (kind === "ok") {
-      // kellemes, felfelé ívelő pittyenés
-      tone(880, t, 0.14, "sine", 0.25);
-      tone(1319, t + 0.1, 0.28, "sine", 0.25);
+      yes();
     } else if (kind === "pass") {
-      // vicces "szomorú harsona": lejtő hangok vibrátóval
-      tone(392, t, 0.16, "sawtooth", 0.12);
-      tone(370, t + 0.17, 0.16, "sawtooth", 0.12);
-      tone(349, t + 0.34, 0.16, "sawtooth", 0.12);
-      tone(330, t + 0.51, 0.55, "sawtooth", 0.12, 165, 12);
+      fart(t);
     } else if (kind === "end") {
       // csengettyűszerű emelkedő akkord
       [784, 988, 1175, 1568].forEach((f, i) => tone(f, t + i * 0.13, 0.7, "triangle", 0.22));
@@ -393,7 +432,7 @@
 
   // ---------- Events ----------
   $("tiltBtn").onclick = async () => {
-    if (tiltOn) { tiltOn = false; renderHome(); return; }
+    if (tiltOn) { tiltOn = false; playSound("pass"); renderHome(); return; }
     if (!hasMotion) {
       alert("A böngésző nem engedi a giroszkópot (HTTPS kapcsolat kell), gombokkal játszhatsz.");
       return;
@@ -401,10 +440,27 @@
     if (!tiltGranted) tiltGranted = await requestMotionPermission();
     if (!tiltGranted) { alert("A mozgásérzékelő engedélyezése elutasítva."); return; }
     tiltOn = true;
+    playSound("ok");
     renderHome();
   };
-  $("vibBtn").onclick = () => { vibOn = !vibOn; renderHome(); };
-  $("soundBtn").onclick = () => { soundOn = !soundOn; initAudio(); if (soundOn) playSound("ok"); renderHome(); };
+  $("vibBtn").onclick = () => { vibOn = !vibOn; playSound(vibOn ? "ok" : "pass"); renderHome(); };
+  $("soundBtn").onclick = () => {
+    initAudio();
+    if (soundOn) playSound("pass");
+    soundOn = !soundOn;
+    if (soundOn) playSound("ok");
+    renderHome();
+  };
+  $("fsBtn").hidden = !fsSupported;
+  $("fsBtn").onclick = toggleFullscreen;
+  const syncFs = () => { $("fsBtn").textContent = fsElement() ? "✕" : "⛶"; };
+  document.addEventListener("fullscreenchange", syncFs);
+  document.addEventListener("webkitfullscreenchange", syncFs);
+  syncFs();
+  // Oldalra döntéskor megpróbál teljes képernyőre váltani (a böngészők gyakran csak felhasználói érintésre engedik)
+  window.addEventListener("orientationchange", () => {
+    if (isMobile && Math.abs(window.orientation || 0) === 90) enterFullscreen();
+  });
   $("startBtn").onclick = start;
   $("editBtn").onclick = () => { editIdx = selectedCat; $("filter").value = ""; renderEditor(); show("editor"); };
   $("okBtn").onclick = () => answer(true);
