@@ -137,6 +137,7 @@
     ps.className = "time";
     ps.textContent = "Passz hang: " + (passSnd === "whoosh" ? "🌬️ Whoosh" : "💨 Puki");
     ps.disabled = !soundOn;
+    ps.hidden = false;
     saveSettings();
     $("tiltInfo").textContent = !isMobile
       ? "A döntéses vezérlés és a rezgés csak mobilkészüléken érhető el."

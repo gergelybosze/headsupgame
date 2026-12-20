@@ -15,4 +15,6 @@ Böngészőben futó, statikus Heads Up (fejtalálós) játék – build nélkü
 
 A mozgásérzékelőhöz telefonon HTTPS kell (pl. GitHub Pages vagy tunnel); iPhone-on indításkor engedélyt kér.
 
-Verzió: 0.1.0-S-2612201107
+A JavaScript frissítésekor az `index.html`-ben az `app.js` hivatkozás `v` paraméterét is frissíteni kell, hogy a böngésző ne a gyorsítótárazott régi kódot használja.
+
+Verzió: 0.1.0-S-2612201113
