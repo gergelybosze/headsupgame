@@ -16,6 +16,18 @@
       ["Neymar", "neymar"],
       ["Dominik Szoboszlai", "szoboszlai"],
     ])],
+    ["🎭 Színészek (Külföldi)", new Map([
+      ["Brad Pitt", "pitt"],
+      ["Tom Hanks", "hanks"],
+      ["Leonardo DiCaprio", "dicaprio"],
+      ["Johnny Depp", "depp"],
+      ["Morgan Freeman", "freeman"],
+      ["Meryl Streep", "streep"],
+      ["Scarlett Johansson", "johansson"],
+      ["Natalie Portman", "portman"],
+      ["Robert De Niro", "deniro"],
+      ["Al Pacino", "pacino"],
+    ])],
     ["🏎️ Formula 1 (2026)", new Map([
       ["Kimi Antonelli", "antonelli"],
       ["Max Verstappen", "verstappen"],
