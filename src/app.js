@@ -85,6 +85,51 @@
       const OBSOLETE = ["🇭🇺 Magyar hírességek", "🎬 Filmek", "🏴 Premier League csapatok", "🏴 Premier League csapatok (Akasztófa)", "🦁 Premier League csapatok (Akasztófa)", "🏈 NFL csapatok (Akasztófa)", "📚 Könyvcímek (Akasztófa)"];
       cats = cats.filter((x) => !OBSOLETE.includes(x.name));
       seen = seen.filter((n) => !OBSOLETE.includes(n));
+      // A filmcímek egyszeri javítása a sorozatkategóriák bevezetésekor.
+      if (!seen.includes("📺 Sorozatok (Magyar)")) {
+        const filmReplacements = new Map([
+          ["🎬 Filmek (Külföldi)", new Map([
+            ["A Gyűrűk Ura", "A Gyűrűk Ura: A Gyűrű Szövetsége"],
+            ["Harry Potter", "Harry Potter és a bölcsek köve"],
+            ["Karib-tenger kalózai", "A Karib-tenger kalózai: A Fekete Gyöngy átka"],
+            ["Argo", "Az Argo-akció"],
+            ["Kevin otthon egyedül", "Reszkessetek, betörők!"],
+            ["Kill Bill", "Kill Bill: 1. rész"],
+            ["Indiana Jones", "Az elveszett frigyláda fosztogatói"],
+          ])],
+          ["🎬 Filmek (Magyar)", new Map([
+            ["Tüskevár", "Kojot"],
+            ["Abigél", "BUÉK"],
+            ["Régimódi történet", "Felkészülés meghatározatlan ideig tartó együttlétre"],
+            ["A Mágus", "Coming out"],
+          ])],
+        ]);
+        cats.forEach((cat) => {
+          const replacements = filmReplacements.get(cat.name);
+          if (!replacements) return;
+          const existing = new Set(cat.words);
+          cat.words = cat.words.flatMap((word) => {
+            const replacement = replacements.get(word);
+            return !replacement ? [word] : existing.has(replacement) ? [] : [replacement];
+          });
+        });
+      }
+      const oldPlaces = cats.find((cat) => cat.name === "🌍 Földrajzi helyek");
+      const splitPlaces = defaults.filter((cat) =>
+        cat.name === "🌍 Földrajzi helyek (Külföldi)" || cat.name === "🌍 Földrajzi helyek (Magyar)");
+      if (oldPlaces && splitPlaces.length === 2 && splitPlaces.every((cat) => !seen.includes(cat.name))) {
+        const builtInPlaces = new Set(splitPlaces.flatMap((cat) => cat.words));
+        splitPlaces.forEach(({ name, words }) => {
+          const known = new Set(words);
+          const savedWords = oldPlaces.words.filter((word) => known.has(word));
+          const existing = cats.find((cat) => cat.name === name);
+          if (existing) existing.words = [...new Set([...existing.words, ...savedWords])];
+          else if (savedWords.length) cats.push({ name, words: savedWords });
+          seen.push(name);
+        });
+        oldPlaces.words = oldPlaces.words.filter((word) => !builtInPlaces.has(word));
+        if (!oldPlaces.words.length) cats = cats.filter((cat) => cat !== oldPlaces);
+      }
       // Az újonnan felvett alapkategóriák bekerülnek a mentett listába (a töröltek nem térnek vissza)
       defaults.forEach((c) => {
         if (!seen.includes(c.name)) {
@@ -92,6 +137,17 @@
           if (!cats.some((x) => x.name === c.name)) cats.push(clone(c));
         }
       });
+    }
+    const hungarianPlaces = defaults.find((cat) => cat.name === "🌍 Földrajzi helyek (Magyar)");
+    const placesExpansion = "migration:hungarian-places-80";
+    if (hungarianPlaces?.words.length >= 80 && !seen.includes(placesExpansion)) {
+      const savedPlaces = cats.find((cat) => cat.name === hungarianPlaces.name);
+      if (savedPlaces) {
+        const original = new Set(["Budapest","Balaton","Duna","Tisza","Hortobágy","Tihany","Eger","Pécs","Debrecen","Szeged","Szentendre","Visegrád","Sopron","Győr","Miskolc"]);
+        const added = hungarianPlaces.words.filter((word) => !original.has(word));
+        savedPlaces.words = [...new Set([...savedPlaces.words, ...added])];
+      }
+      seen.push(placesExpansion);
     }
     sortCats(cats);
     try {

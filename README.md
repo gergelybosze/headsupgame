@@ -2,7 +2,9 @@
 
 Böngészőben futó, statikus Heads Up (fejtalálós) játék – build nélkül.
 
-- 10 alap kategória (filmek, színészek, földrajzi helyek, dalcímek, stb.), kategóriánként ~40 szóval
+- Beépített kategóriák több témában, például színészek, földrajzi helyek és dalcímek.
+- A magyar és külföldi filmek, valamint a magyar és külföldi sorozatok külön kategóriákban vannak, egyenként 80 címmel.
+- A földrajzi helyek külön magyar és külföldi kategóriában szerepelnek. A magyar alaplistában 80 hely van, köztük várak, fürdők, műemlékek és természeti látnivalók. A régi kategóriához kézzel hozzáadott, nem besorolható helyek a régi listában megmaradnak.
 - Időzítő: 0,5 / 1 / 1,5 / 2 perc
 - Mobilon (Android, iPhone) giroszkópos vezérlés: előre döntés (kijelző lefelé) = helyes, hátra döntés (kijelző felfelé) = passz. Kikapcsolt döntésvezérlésnél a képernyő jobb oldala = helyes, bal oldala = passz.
 - Kategóriák és szavak szerkesztése, új kategória, törlés (localStorage-ban tárolva)
@@ -21,4 +23,4 @@ A mozgásérzékelőhöz telefonon HTTPS kell (pl. GitHub Pages vagy tunnel); iP
 
 A JavaScript vagy a CSS frissítésekor az `index.html`-ben a megfelelő hivatkozás `v` paraméterét is frissíteni kell, hogy a böngésző ne a gyorsítótárazott régi fájlt használja.
 
-Verzió: 0.1.0-S-2612201220
+Verzió: 0.1.0-S-2612201958
