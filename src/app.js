@@ -3,6 +3,32 @@
   const SEEN_KEY = "headsup.seenDefaults.v1";
   const $ = (id) => document.getElementById(id);
   const TIMES = [30, 60, 90, 120];
+  const CARD_PORTRAITS = new Map([
+    ["⚽ Focisták (Aktuális)", new Map([
+      ["Kylian Mbappé", "mbappe"],
+      ["Lamine Yamal", "yamal"],
+      ["Erling Haaland", "haaland"],
+      ["Jude Bellingham", "bellingham"],
+      ["Mohamed Salah", "salah"],
+      ["Harry Kane", "kane"],
+      ["Cristiano Ronaldo", "ronaldo"],
+      ["Lionel Messi", "messi"],
+      ["Neymar", "neymar"],
+      ["Dominik Szoboszlai", "szoboszlai"],
+    ])],
+    ["🏎️ Formula 1 (2026)", new Map([
+      ["Kimi Antonelli", "antonelli"],
+      ["Max Verstappen", "verstappen"],
+      ["George Russell", "russell"],
+      ["Lando Norris", "norris"],
+      ["Lewis Hamilton", "hamilton"],
+      ["Charles Leclerc", "leclerc"],
+      ["Oscar Piastri", "piastri"],
+      ["Isack Hadjar", "hadjar"],
+      ["Liam Lawson", "lawson"],
+      ["Pierre Gasly", "gasly"],
+    ])],
+  ]);
   const fmtTime = (s) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
   const timeLabel = (s) => (s / 60).toString().replace(".", ",") + " p";
 
@@ -301,7 +327,20 @@
     if (!game.deck.length) { finish(true); return; }
     game.word = game.deck.pop();
     markUsed(game.cat, game.word);
-    $("word").textContent = game.mode === "hangman" ? maskWord(game.word) : game.word;
+    const word = $("word");
+    word.textContent = game.mode === "hangman" ? maskWord(game.word) : game.word;
+    const portrait = CARD_PORTRAITS.get(game.cat.name)?.get(game.word);
+    if (portrait) {
+      const img = document.createElement("img");
+      img.className = "word-portrait";
+      img.alt = "";
+      img.onerror = () => {
+        console.warn("Nem sikerült betölteni a játékos portréját:", img.src);
+        img.remove();
+      };
+      img.src = `src/portraits/${portrait}.jpg`;
+      word.prepend(img);
+    }
     updateScore();
   }
 

@@ -85,6 +85,10 @@ input, select, textarea { background: #fff; color: #111; width: 100%; max-width:
 #layerPass { left: 0; background: rgba(239, 68, 68, .35); }
 #hud { display: flex; justify-content: space-between; font-size: 1.6rem; font-weight: 700; }
 #word { font-size: clamp(2rem, 10vw, 5rem); font-weight: 800; flex: 1; display: flex; align-items: center; justify-content: center; word-break: normal; overflow-wrap: normal; hyphens: none; line-height: 1.1; }
+#word:has(.word-portrait) { flex-direction: column; gap: 10px; }
+.word-portrait { flex: none; width: clamp(40px, 12vmin, 80px); aspect-ratio: 1; border-radius: 50%; object-fit: cover; object-position: center top; }
+.portrait-credits a { color: var(--link); }
+.portrait-credits ul { width: fit-content; margin: 8px auto; text-align: left; }
 .gamebtns button { flex: 1; }
 #overlay { display: none; position: fixed; inset: 0; background: var(--overlay); align-items: center; justify-content: center; z-index: 10; text-align: center; padding: 20px; }
 #overlay.show { display: flex; }
