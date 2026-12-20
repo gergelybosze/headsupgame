@@ -2,6 +2,7 @@
   --bg: #1e1b4b; --bg2: #312e81; --accent: #4338ca; --primary: #4f46e5;
   --muted: #c7d2fe; --link: #a5b4fc; --ver: #818cf8; --sel: #fbbf24; --sel-text: #1e1b4b;
   --overlay: rgba(30, 27, 75, .95);
+  --safe-area-inline: max(env(safe-area-inset-left), env(safe-area-inset-right));
 }
 :root[data-theme="orange"] {
   --bg: #9a3412; --bg2: #c2410c; --accent: #ea580c; --primary: #f97316;
@@ -33,7 +34,7 @@ html, body { margin: 0; min-height: 100%; }
 body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   background: var(--bg); color: #fff;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: env(safe-area-inset-top) var(--safe-area-inline) env(safe-area-inset-bottom);
 }
 .screen { display: none; min-height: 100vh; min-height: 100dvh; padding: 16px; max-width: 900px; margin: 0 auto; flex-direction: column; gap: 12px; }
 .screen.active { display: flex; }
@@ -92,7 +93,7 @@ input, select, textarea { background: #fff; color: #111; width: 100%; max-width:
   body:has(#game.active) { overflow: hidden; }
   #game {
     position: fixed; inset: 0; width: auto; max-width: none; margin: 0; height: auto; min-height: 0; gap: 4px; overflow: hidden;
-    padding: max(6px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    padding: max(6px, env(safe-area-inset-top)) max(16px, var(--safe-area-inline)) max(6px, env(safe-area-inset-bottom));
   }
   #game.tilt .gamebtns, #game.tilt #hint { display: none; }
   #hud { font-size: 1.2rem; }
