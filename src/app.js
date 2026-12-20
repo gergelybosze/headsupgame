@@ -574,7 +574,10 @@
     if (e.target.closest("button")) return;
     answer(e.clientX >= window.innerWidth / 2);
   });
-  $("endBtn").onclick = () => finish();
+  $("endBtn").onclick = () => {
+    playSound("end");
+    finish();
+  };
   $("againBtn").onclick = start;
   $("homeBtn").onclick = () => { game = null; renderHome(); show("home"); };
   $("backBtn").onclick = () => { renderHome(); show("home"); };
