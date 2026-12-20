@@ -12,7 +12,7 @@ Böngészőben futó, statikus Heads Up (fejtalálós) játék – build nélkü
 
 ## Futtatás
 
-    python -m http.server 8000
+https://gergelybosze.github.io/headsupgame
 
 A mozgásérzékelőhöz telefonon HTTPS kell (pl. GitHub Pages vagy tunnel); iPhone-on indításkor engedélyt kér.
 
