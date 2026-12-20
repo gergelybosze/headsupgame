@@ -18,12 +18,13 @@
   let vibOn = saved.vibration === true;
   let soundOn = saved.sound !== false;
   let gameMode = saved.mode === "hangman" ? "hangman" : "headsup";
+  let passSnd = saved.passSound === "puki" ? "puki" : "whoosh";
   let tiltGranted = false;
   function saveSettings() {
     const c = categories[selectedCat];
     try {
       localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-        category: c ? c.name : null, time: selectedTime, tilt: tiltOn, vibration: vibOn, sound: soundOn, mode: gameMode
+        category: c ? c.name : null, time: selectedTime, tilt: tiltOn, vibration: vibOn, sound: soundOn, mode: gameMode, passSound: passSnd
       }));
     } catch (e) {}
   }
@@ -55,7 +56,7 @@
       seen = defaults.map((c) => c.name);
     } else {
       // Átnevezett/lecserélt régi alapkategóriák eltávolítása
-      const OBSOLETE = ["🏴 Premier League csapatok", "🏴 Premier League csapatok (Akasztófa)", "🦁 Premier League csapatok (Akasztófa)", "🏈 NFL csapatok (Akasztófa)", "📚 Könyvcímek (Akasztófa)"];
+      const OBSOLETE = ["🇭🇺 Magyar hírességek", "🎬 Filmek", "🏴 Premier League csapatok", "🏴 Premier League csapatok (Akasztófa)", "🦁 Premier League csapatok (Akasztófa)", "🏈 NFL csapatok (Akasztófa)", "📚 Könyvcímek (Akasztófa)"];
       cats = cats.filter((x) => !OBSOLETE.includes(x.name));
       seen = seen.filter((n) => !OBSOLETE.includes(n));
       // Az újonnan felvett alapkategóriák bekerülnek a mentett listába (a töröltek nem térnek vissza)
@@ -132,6 +133,10 @@
     const sb = $("soundBtn");
     sb.className = "time" + (soundOn ? " sel" : "");
     sb.textContent = "Hang " + (soundOn ? "✅" : "❌");
+    const ps = $("passSndBtn");
+    ps.className = "time";
+    ps.textContent = "Passz hang: " + (passSnd === "whoosh" ? "🌬️ Whoosh" : "💨 Puki");
+    ps.disabled = !soundOn;
     saveSettings();
     $("tiltInfo").textContent = !isMobile
       ? "A döntéses vezérlés és a rezgés csak mobilkészüléken érhető el."
@@ -249,7 +254,13 @@
         g.timer = setInterval(() => {
           g.left--;
           $("timer").textContent = fmtTime(g.left);
-          if (g.left <= 0) finish(false, true);
+          if (g.left <= 0) {
+            clearInterval(g.timer);
+            g.timeUp = true;
+            playSound("end");
+            $("timer").textContent = "⏰ " + fmtTime(0);
+            $("hint").textContent = "Lejárt az idő – tippelj az utolsó kártyára!";
+          }
         }, 1000);
         return;
       }
@@ -349,6 +360,27 @@
     o.start(t0); lfo.start(t0);
     o.stop(t0 + dur + 0.05); lfo.stop(t0 + dur + 0.05);
   }
+  // Whoosh: zajból készült, felfelé majd lefelé söprő suhogás
+  function whoosh(t0) {
+    const dur = 0.45;
+    const len = Math.floor(audioCtx.sampleRate * dur);
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    const bp = audioCtx.createBiquadFilter();
+    bp.type = "bandpass"; bp.Q.value = 1.5;
+    bp.frequency.setValueAtTime(300, t0);
+    bp.frequency.exponentialRampToValueAtTime(3000, t0 + dur * 0.45);
+    bp.frequency.exponentialRampToValueAtTime(500, t0 + dur);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.9, t0 + dur * 0.4);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(bp); bp.connect(g); g.connect(audioCtx.destination);
+    src.start(t0); src.stop(t0 + dur + 0.02);
+  }
   function playSound(kind) {
     if (!soundOn) return;
     initAudio();
@@ -363,7 +395,7 @@
     } else if (kind === "ok") {
       yes();
     } else if (kind === "pass") {
-      fart(t);
+      if (passSnd === "whoosh") whoosh(t); else fart(t);
     } else if (kind === "end") {
       // csengettyűszerű emelkedő akkord
       [784, 988, 1175, 1568].forEach((f, i) => tone(f, t + i * 0.13, 0.7, "triangle", 0.22));
@@ -390,24 +422,24 @@
     setTimeout(() => {
       if (game !== g || g.phase !== "feedback") return;
       clearMark();
+      if (g.timeUp) { finish(); return; }
       g.phase = "play";
       lastAction = Date.now();
       nextWord();
     }, 500);
   }
 
-  function finish(exhausted, timeUp) {
+  function finish(exhausted) {
     const g = game;
     if (!g) return;
     clearInterval(g.timer);
     const pending = g.phase === "play" && exhausted !== true;
-    if (timeUp) playSound("end");
     g.phase = "done";
     clearMark();
     window.removeEventListener("devicemotion", onMotion);
     try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
     const used = g.correct.length + g.passed.length + (pending ? 1 : 0);
-    $("finalScore").textContent = (exhausted === true ? "Elfogytak a szavak, a játék véget ért!" : "Vége!") + " Pontszám: " + g.correct.length;
+    $("finalScore").textContent = (exhausted === true ? "Elfogytak a szavak, a játék véget ért!" : "Vége!") + " Pontszám: " + used + "/" + g.correct.length;
     $("stats").textContent = "Kategória: " + g.cat.name + "\nHasznált kártyák: " + used + " · Találat: " + g.correct.length + " · Passz: " + g.passed.length;
     const fill = (id, arr) => {
       const ul = $(id); ul.innerHTML = "";
@@ -496,6 +528,12 @@
     renderHome();
   };
   $("vibBtn").onclick = () => { vibOn = !vibOn; playSound(vibOn ? "ok" : "pass"); renderHome(); };
+  $("passSndBtn").onclick = () => {
+    passSnd = passSnd === "whoosh" ? "puki" : "whoosh";
+    initAudio();
+    playSound("pass");
+    renderHome();
+  };
   $("soundBtn").onclick = () => {
     initAudio();
     if (soundOn) playSound("pass");
@@ -510,6 +548,10 @@
   document.addEventListener("webkitfullscreenchange", syncFs);
   syncFs();
   // Oldalra döntéskor megpróbál teljes képernyőre váltani (a böngészők gyakran csak felhasználói érintésre engedik)
+  // Forgatás/átméretezés után a nézet tetejére ugrik, hogy a játékképernyő ne csússzon el
+  const resetScroll = () => { if (game) { window.scrollTo(0, 0); setTimeout(() => window.scrollTo(0, 0), 300); } };
+  window.addEventListener("resize", resetScroll);
+  window.addEventListener("orientationchange", resetScroll);
   window.addEventListener("orientationchange", () => {
     if (isMobile && Math.abs(window.orientation || 0) === 90) enterFullscreen();
   });

@@ -7,6 +7,7 @@ Böngészőben futó, statikus Heads Up (fejtalálós) játék – build nélkü
 - Mobilon (Android, iPhone) giroszkópos vezérlés: előre döntés (kijelző lefelé) = helyes, hátra döntés (kijelző felfelé) = passz
 - Kategóriák és szavak szerkesztése, új kategória, törlés (localStorage-ban tárolva)
 - Asztali gépen gombok és nyilak (jobb = helyes, bal = passz)
+- A passz és a beállítások kikapcsolásának alapértelmezett hangja a Whoosh; a Beállításokban Puki hangra váltható.
 
 ## Futtatás
 
@@ -14,4 +15,4 @@ Böngészőben futó, statikus Heads Up (fejtalálós) játék – build nélkü
 
 A mozgásérzékelőhöz telefonon HTTPS kell (pl. GitHub Pages vagy tunnel); iPhone-on indításkor engedélyt kér.
 
-Verzió: 0.1.0-S-2612192042
+Verzió: 0.1.0-S-2612201107

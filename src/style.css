@@ -90,7 +90,10 @@ input, select, textarea { background: #fff; color: #111; width: 100%; max-width:
 #overlayText { font-size: clamp(2rem, 12vw, 6rem); font-weight: 800; }
 @media (orientation: landscape) and (max-height: 500px) {
   body:has(#game.active) { overflow: hidden; }
-  #game { height: 100vh; height: 100dvh; min-height: 0; padding: 6px 16px; gap: 4px; overflow: hidden; }
+  #game {
+    position: fixed; inset: 0; width: auto; max-width: none; margin: 0; height: auto; min-height: 0; gap: 4px; overflow: hidden;
+    padding: max(6px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
   #game.tilt .gamebtns, #game.tilt #hint { display: none; }
   #hud { font-size: 1.2rem; }
   #word { font-size: clamp(2rem, 16vh, 5rem); min-height: 0; }
