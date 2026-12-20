@@ -434,12 +434,11 @@
     const g = game;
     if (!g) return;
     clearInterval(g.timer);
-    const pending = g.phase === "play" && exhausted !== true;
     g.phase = "done";
     clearMark();
     window.removeEventListener("devicemotion", onMotion);
     try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
-    const used = g.correct.length + g.passed.length + (pending ? 1 : 0);
+    const used = g.correct.length + g.passed.length;
     $("finalScore").textContent = (exhausted === true ? "Elfogytak a szavak, a játék véget ért!" : "Vége!") + " Pontszám: " + used + "/" + g.correct.length;
     $("stats").textContent = "Kategória: " + g.cat.name + "\nHasznált kártyák: " + used + " · Találat: " + g.correct.length + " · Passz: " + g.passed.length;
     const fill = (id, arr) => {

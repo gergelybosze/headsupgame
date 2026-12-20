@@ -9,6 +9,7 @@ Böngészőben futó, statikus Heads Up (fejtalálós) játék – build nélkü
 - Asztali gépen gombok és nyilak (jobb = helyes, bal = passz)
 - A passz és a beállítások kikapcsolásának alapértelmezett hangja a Whoosh; a Beállításokban Puki hangra váltható.
 - Bekapcsolt hangnál a játék végét jelző hang az idő lejártakor és a „Játék befejezése” gomb megnyomásakor is megszólal.
+- A „Játék befejezése” gomb megnyomásakor a megválaszolatlan kártya nem számít bele az összesítésbe.
 
 ## Futtatás
 
@@ -18,4 +19,4 @@ A mozgásérzékelőhöz telefonon HTTPS kell (pl. GitHub Pages vagy tunnel); iP
 
 A JavaScript vagy a CSS frissítésekor az `index.html`-ben a megfelelő hivatkozás `v` paraméterét is frissíteni kell, hogy a böngésző ne a gyorsítótárazott régi fájlt használja.
 
-Verzió: 0.1.0-S-2612201120
+Verzió: 0.1.0-S-2612201151
