@@ -3,6 +3,7 @@
 Böngészőben futó, statikus Heads Up (fejtalálós) játék – build nélkül.
 
 - Beépített kategóriák több témában, például színészek, földrajzi helyek és dalcímek.
+- Frissítéskor a régi nevű színészlisták, köztük az elírt „Színéesz (Külföldi)” is, eltűnnek. Az aktuális színészkategóriák és szerkesztéseik megmaradnak.
 - A magyar és külföldi filmek, valamint a magyar és külföldi sorozatok külön kategóriákban vannak, egyenként 80 címmel.
 - A földrajzi helyek külön magyar és külföldi kategóriában szerepelnek. A magyar alaplistában 80 hely van, köztük várak, fürdők, műemlékek és természeti látnivalók. A régi kategóriához kézzel hozzáadott, nem besorolható helyek a régi listában megmaradnak.
 - Időzítő: 0,5 / 1 / 1,5 / 2 perc
@@ -23,4 +24,4 @@ A mozgásérzékelőhöz telefonon HTTPS kell (pl. GitHub Pages vagy tunnel); iP
 
 A JavaScript vagy a CSS frissítésekor az `index.html`-ben a megfelelő hivatkozás `v` paraméterét is frissíteni kell, hogy a böngésző ne a gyorsítótárazott régi fájlt használja.
 
-Verzió: 0.1.0-S-2612201958
+Verzió: 0.1.0-S-2612202007

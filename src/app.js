@@ -82,7 +82,13 @@
       seen = defaults.map((c) => c.name);
     } else {
       // Átnevezett/lecserélt régi alapkategóriák eltávolítása
-      const OBSOLETE = ["🇭🇺 Magyar hírességek", "🎬 Filmek", "🏴 Premier League csapatok", "🏴 Premier League csapatok (Akasztófa)", "🦁 Premier League csapatok (Akasztófa)", "🏈 NFL csapatok (Akasztófa)", "📚 Könyvcímek (Akasztófa)"];
+      const OBSOLETE = [
+        "🇭🇺 Magyar hírességek", "🎬 Filmek",
+        "🎭 Külföldi színészek", "🎭 Magyar színészek", "Külföldi színészek", "Magyar színészek",
+        "🎭 Színéesz (Külföldi)", "Színéesz (Külföldi)",
+        "🏴 Premier League csapatok", "🏴 Premier League csapatok (Akasztófa)",
+        "🦁 Premier League csapatok (Akasztófa)", "🏈 NFL csapatok (Akasztófa)", "📚 Könyvcímek (Akasztófa)",
+      ];
       cats = cats.filter((x) => !OBSOLETE.includes(x.name));
       seen = seen.filter((n) => !OBSOLETE.includes(n));
       // A filmcímek egyszeri javítása a sorozatkategóriák bevezetésekor.
