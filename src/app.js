@@ -139,11 +139,16 @@
     ps.disabled = !soundOn;
     ps.hidden = false;
     saveSettings();
-    $("tiltInfo").textContent = !isMobile
-      ? "A döntéses vezérlés és a rezgés csak mobilkészüléken érhető el."
-      : !window.isSecureContext
-        ? "Figyelem: a giroszkóphoz HTTPS kapcsolat kell, HTTP-n a böngésző letiltja."
-        : "Előre döntés (kijelző lefelé) = helyes, hátra döntés (kijelző felfelé) = passz.";
+    const tiltInfo = $("tiltInfo");
+    if (!isMobile) {
+      tiltInfo.textContent = "A döntéses vezérlés és a rezgés csak mobilkészüléken érhető el.";
+    } else if (!tiltOn) {
+      tiltInfo.textContent = "A képernyő jobb oldalát érintve: helyes, a képernyő bal oldalát érintve: passz";
+    } else if (!window.isSecureContext) {
+      tiltInfo.textContent = "Figyelem: a giroszkóphoz HTTPS kapcsolat kell, HTTP-n a böngésző letiltja.";
+    } else {
+      tiltInfo.textContent = "Előre döntés (kijelző lefelé) = helyes, hátra döntés (kijelző felfelé) = passz.";
+    }
   }
 
   // ---------- Motion ----------
