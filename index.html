@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#2563eb">
 <title>Heads Up – Fejtalálós játék</title>
 <link rel="icon" href="favicon.ico" type="image/x-icon">
-<link rel="stylesheet" href="src/style.css?v=0.1.0-S-2612201212">
+<link rel="stylesheet" href="src/style.css?v=0.1.0-S-2612212140">
 </head>
 <body>
 <main id="home" class="screen active">
@@ -65,7 +65,7 @@
         <li><a href="https://commons.wikimedia.org/wiki/File:Pierre_Gasly_2017_Malaysia.jpg">Pierre Gasly</a> – Morio, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></li>
       </ul>
     </details>
-    Verzió: 0.1.0-S-2612202007
+    Verzió: 0.1.0-S-2612212140
   </footer>
 </main>
 
@@ -85,6 +85,10 @@
 
 <main id="result" class="screen">
   <h1 id="finalScore"></h1>
+  <table id="gameHistory" aria-label="Az aktuális és az előző három játék eredménye">
+    <thead><tr><th scope="col">Most</th><th scope="col">Most-1</th><th scope="col">Most-2</th><th scope="col">Most-3</th></tr></thead>
+    <tbody><tr><td></td><td></td><td></td><td></td></tr></tbody>
+  </table>
   <p id="stats" class="sub"></p>
   <div class="cols">
     <div><h2><span class="ic-ok">✔&#xFE0E;</span> Találatok</h2><ul id="correctList"></ul></div>
@@ -122,7 +126,7 @@
 <div id="overlay"><div id="overlayText"></div></div>
 <button id="fsBtn" type="button" title="Teljes képernyő" aria-label="Teljes képernyő">⛶</button>
 <script src="src/words.js?v=0.1.0-S-2612201958"></script>
-<script src="src/app.js?v=0.1.0-S-2612202007"></script>
+<script src="src/app.js?v=0.1.0-S-2612212140"></script>
 </body>
 </html>
 

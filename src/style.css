@@ -67,6 +67,10 @@ input, select, textarea { background: #fff; color: #111; width: 100%; max-width:
 .words li input { flex: 1; padding: 6px 10px; }
 .words li button { padding: 6px 12px; background: #dc2626; }
 #stats { white-space: pre-line; }
+#gameHistory { align-self: center; width: min(100%, 560px); border-collapse: collapse; text-align: center; }
+#gameHistory th, #gameHistory td { padding: 8px 12px; border-bottom: 1px solid var(--accent); }
+#gameHistory th { color: var(--muted); font-weight: 600; }
+#gameHistory td { font-size: 1.1rem; font-weight: 700; }
 .ic-ok { color: #22c55e; }
 .ic-bad { color: #ef4444; }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

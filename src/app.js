@@ -557,7 +557,26 @@
     window.removeEventListener("devicemotion", onMotion);
     try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
     const used = g.correct.length + g.passed.length;
-    $("finalScore").textContent = (exhausted === true ? "Elfogytak a szavak, a játék véget ért!" : "Vége!") + " Pontszám: " + used + "/" + g.correct.length;
+    const result = used + "/" + g.correct.length;
+    $("finalScore").textContent = exhausted === true ? "Elfogytak a szavak, a játék véget ért!" : "Vége!";
+    let history = [];
+    try {
+      const savedHistory = JSON.parse(localStorage.getItem("headsup.results.v1"));
+      if (Array.isArray(savedHistory)) {
+        history = savedHistory.filter((entry) => typeof entry === "string" && /^\d+\/\d+$/.test(entry));
+      }
+    } catch (e) {
+      console.warn("Nem sikerült beolvasni a korábbi játékok eredményeit.", e);
+    }
+    history = [result, ...history].slice(0, 4);
+    try {
+      localStorage.setItem("headsup.results.v1", JSON.stringify(history));
+    } catch (e) {
+      console.warn("Nem sikerült elmenteni a játékok eredményeit.", e);
+    }
+    $("gameHistory").querySelectorAll("tbody td").forEach((cell, index) => {
+      cell.textContent = history[index] || "—";
+    });
     $("stats").textContent = "Kategória: " + g.cat.name + "\nHasznált kártyák: " + used + " · Találat: " + g.correct.length + " · Passz: " + g.passed.length;
     const fill = (id, arr) => {
       const ul = $(id); ul.innerHTML = "";
