@@ -252,7 +252,7 @@
     saveSettings();
     const tiltInfo = $("tiltInfo");
     if (!isMobile) {
-      tiltInfo.textContent = "A döntéses vezérlés és a rezgés csak mobilkészüléken érhető el.";
+      tiltInfo.innerHTML = "A döntéses vezérlés és a rezgés csak mobilkészüléken érhető el.<br>A képernyő jobb oldalát kattinva: ✔ helyes, a képernyő bal oldalát kattintva: ✖ passz";
     } else if (!tiltOn) {
       tiltInfo.textContent = "A képernyő jobb oldalát érintve: helyes, a képernyő bal oldalát érintve: passz";
     } else if (!window.isSecureContext) {
@@ -349,7 +349,7 @@
     try { if (isMobile && screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch (e) {}
     game = { cat, deck: buildDeck(cat), correct: [], passed: [], left: selectedTime, mode: gameMode, phase: "countdown", word: "", timer: null };
     $("game").classList.toggle("tilt", tiltActive);
-    $("hint").textContent = tiltActive ? "Előre = helyes · Hátra = passz" : "Nyilak: → helyes, ← passz";
+    $("hint").innerHTML = tiltActive ? "Előre = helyes · Hátra = passz" : "Nyilak: → helyes, ← passz<br>A képernyő jobb oldalát kattinva: ✔ helyes, a képernyő bal oldalát kattintva: ✖ passz";
     show("game");
     $("word").textContent = "";
     clearMark();
