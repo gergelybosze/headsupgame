@@ -191,7 +191,18 @@
     if (selectedCat >= categories.length) selectedCat = 0;
     const c = $("categories");
     c.innerHTML = "";
-    categories.forEach((cat, i) => {
+    const query = $("categorySearch").value.trim().toLocaleLowerCase("hu");
+    const shouldFilter = Array.from(query).length >= 2;
+    const matches = categories
+      .map((cat, i) => ({ cat, i }))
+      .filter(({ cat }) => !shouldFilter || cat.name.toLocaleLowerCase("hu").includes(query));
+    if (!matches.length) {
+      const empty = document.createElement("p");
+      empty.className = "hint";
+      empty.textContent = "Nincs ilyen kategória.";
+      c.appendChild(empty);
+    }
+    matches.forEach(({ cat, i }) => {
       const b = document.createElement("button");
       b.className = "tile" + (i === selectedCat ? " sel" : "");
       b.textContent = cat.name;
@@ -741,6 +752,7 @@
   };
   $("addWordsBtn").onclick = addWords;
   $("filter").oninput = renderWords;
+  $("categorySearch").oninput = renderHome;
   $("resetBtn").onclick = () => {
     if (!confirm("Minden módosítás elvész, visszaáll az alap kategóriákra. Biztos?")) return;
     categories = clone(window.DEFAULT_CATEGORIES);

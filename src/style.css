@@ -43,6 +43,11 @@ h2 { margin: 8px 0 0; font-size: 1.05rem; color: var(--muted); }
 .sub, .hint { text-align: center; color: var(--muted); margin: 0; font-size: .9rem; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+#categories > .hint { grid-column: 1 / -1; }
+.search-box { position: relative; width: 100%; max-width: 165px; }
+.search-box input { padding: 6px 26px 6px 8px; font-size: .85rem; }
+.search-box input::-webkit-search-cancel-button { display: none; }
+.search-icon { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); font-size: .8rem; pointer-events: none; }
 button, select, input, textarea { font: inherit; border-radius: 12px; border: 2px solid transparent; padding: 10px 14px; }
 button { cursor: pointer; color: #fff; font-weight: 600; background: var(--accent); }
 button.big { padding: 14px 24px; font-size: 1.1rem; }
