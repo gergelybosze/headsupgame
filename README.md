@@ -25,4 +25,4 @@ A mozgásérzékelőhöz telefonon HTTPS kell (pl. GitHub Pages vagy tunnel); iP
 
 A JavaScript vagy a CSS frissítésekor az `index.html`-ben a megfelelő hivatkozás `v` paraméterét is frissíteni kell, hogy a böngésző ne a gyorsítótárazott régi fájlt használja.
 
-Verzió: 0.1.0-S-2612240915
+Verzió: 0.1.0-S-2612251006
